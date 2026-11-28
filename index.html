@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Piedra, Papel o Tijera | Laboratorio 6</title>
+  <style>
+    :root {
+      font-family: "Segoe UI", system-ui, sans-serif;
+      color: #eef3ff;
+      background: #0a1020;
+      --muted: #a5b3ce;
+      --border: #283754;
+      --accent: #97eef0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(ellipse at 82% 0%, #162f4c, transparent 50%),
+                  radial-gradient(ellipse at 0% 45%, #221941, transparent 60%), #0a1020;
+    }
+    .page { width: min(1080px, calc(100% - 32px)); margin: auto; padding: 54px 0 36px; }
+    .course { margin: 0; color: var(--accent); font-size: .78rem; letter-spacing: .14em; font-weight: 750; text-transform: uppercase; }
+    h1 { font-size: clamp(2.3rem, 6.5vw, 4.3rem); letter-spacing: -.065em; line-height: 1.02; margin: 12px 0; }
+    .intro { margin: 0 0 30px; color: var(--muted); max-width: 58ch; line-height: 1.55; }
+    .dashboard { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; }
+    .panel { min-width: 0; padding: 22px; border: 1px solid var(--border); border-radius: 22px; background: #111a2e; box-shadow: 0 18px 48px #05091145; }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    h2 { margin: 0; font-size: 1.03rem; }
+    #estado { margin: 0; border-radius: 30px; padding: 6px 10px; font-size: .78rem; background: #25314a; color: #d8e3ff; }
+    #estado[data-state="active"] { background: #173f3f; color: #affcf2; }
+    #estado[data-state="error"] { background: #4c233a; color: #ffc6dc; }
+    .viewport {
+      display: grid;
+      place-items: center;
+      aspect-ratio: 4 / 3;
+      padding: 12px;
+      margin: 17px 0;
+      border: 1px solid #30425f;
+      border-radius: 15px;
+      overflow: hidden;
+      background: linear-gradient(135deg, #12253a, #0b1224 65%);
+    }
+    .viewport canvas { display: block; width: auto; height: 100%; max-width: 100%; aspect-ratio: 1; border-radius: 10px; object-fit: contain; }
+    .placeholder { text-align: center; color: var(--muted); margin: 0; }
+    .placeholder span { display: block; margin-bottom: 10px; font-size: 2rem; color: var(--accent); }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    button { border: 1px solid transparent; border-radius: 10px; padding: 10px 15px; font: inherit; font-weight: 700; cursor: pointer; }
+    button:focus-visible { outline: 2px solid white; outline-offset: 3px; }
+    #iniciar { background: var(--accent); color: #072126; }
+    #detener { background: #202d46; color: #e8efff; border-color: #3a4a67; }
+    button:disabled { opacity: .5; cursor: default; }
+    #error { padding: 12px; margin: 14px 0 0; border-radius: 10px; background: #45243a; color: #ffd9e7; overflow-wrap: anywhere; }
+    .prediction { min-height: 104px; display: flex; align-items: center; gap: 15px; margin: 17px 0 23px;
+      border: 1px solid #334664; border-radius: 15px; padding: 16px; background: linear-gradient(135deg, #182e43, #1c2441); }
+    #icono { display: grid; place-items: center; width: 56px; height: 56px; flex-shrink: 0;
+      border-radius: 13px; background: #273952; font-size: 1.8rem; }
+    #gesto { display: block; font-size: clamp(1.25rem, 4vw, 1.75rem); overflow-wrap: anywhere; }
+    #confianza { color: var(--accent); font-size: .86rem; }
+    .metrics { display: grid; gap: 16px; }
+    .metric { --bar: #a5b7fe; }
+    .metric:nth-child(2) { --bar: #71e6d2; }
+    .metric:nth-child(3) { --bar: #eda6f4; }
+    .metric-label { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 7px; color: #edf2ff; font-size: .9rem; }
+    .metric-label output { color: var(--muted); font-variant-numeric: tabular-nums; }
+    progress { display: block; width: 100%; height: 8px; border: 0; border-radius: 10px; background: #26334a; overflow: hidden; }
+    progress::-webkit-progress-bar { background: #26334a; }
+    progress::-webkit-progress-value { background: var(--bar); border-radius: inherit; }
+    progress::-moz-progress-bar { background: var(--bar); border-radius: inherit; }
+    .note { margin: 21px 0 0; color: var(--muted); font-size: .85rem; line-height: 1.5; }
+    @media (max-width: 700px) {
+      .page { padding-top: 30px; }
+      .dashboard { grid-template-columns: 1fr; }
+      .panel { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <p class="course">SENATI · Laboratorio 6</p>
+      <h1>Piedra, Papel o Tijera</h1>
+      <p class="intro">Muestra un gesto con la mano y observa cómo lo clasifica el modelo en tiempo real.</p>
+    </header>
+
+    <div class="dashboard">
+      <section class="panel" aria-labelledby="titulo-camara">
+        <div class="panel-head">
+          <h2 id="titulo-camara">Cámara en vivo</h2>
+          <p id="estado" role="status" data-state="idle">Apagada</p>
+        </div>
+        <div class="viewport" id="camara">
+          <p class="placeholder" id="espera"><span aria-hidden="true">◎</span>Inicia la cámara para probar un gesto.</p>
+        </div>
+        <div class="actions">
+          <button id="iniciar" type="button">Iniciar cámara</button>
+          <button id="detener" type="button" disabled>Detener cámara</button>
+        </div>
+        <p id="error" role="alert" hidden></p>
+      </section>
+
+      <section class="panel" aria-labelledby="titulo-prediccion">
+        <h2 id="titulo-prediccion">Predicción del modelo</h2>
+        <div class="prediction">
+          <span id="icono" aria-hidden="true">—</span>
+          <div>
+            <strong id="gesto">En espera</strong>
+            <span id="confianza">Confianza: —</span>
+          </div>
+        </div>
+        <div class="metrics" id="metricas"></div>
+        <p class="note">La cámara y las predicciones se procesan en tu navegador con TensorFlow.js.</p>
+      </section>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8.3/dist/teachablemachine-image.min.js"></script>
+  <script>
+    const carpeta = "./my_model/";
+    const iniciar = document.getElementById("iniciar");
+    const detener = document.getElementById("detener");
+    const camara = document.getElementById("camara");
+    const espera = document.getElementById("espera");
+    const estado = document.getElementById("estado");
+    const aviso = document.getElementById("error");
+    const gesto = document.getElementById("gesto");
+    const icono = document.getElementById("icono");
+    const confianza = document.getElementById("confianza");
+    const metricas = document.getElementById("metricas");
+    const iconos = { piedra: "✊", papel: "✋", tijera: "✌️" };
+
+    let modelo;
+    let webcam;
+    let cuadro;
+    let sesion = 0;
+    let filas = new Map();
+
+    function estadoCamara(texto, tipo) {
+      estado.textContent = texto;
+      estado.dataset.state = tipo;
+    }
+
+    function prepararFilas(clases) {
+      filas = new Map();
+      metricas.replaceChildren();
+      for (const clase of clases) {
+        const fila = document.createElement("div");
+        fila.className = "metric";
+        const titulo = document.createElement("div");
+        titulo.className = "metric-label";
+        const nombre = document.createElement("span");
+        nombre.textContent = clase;
+        const valor = document.createElement("output");
+        valor.textContent = "—";
+        const barra = document.createElement("progress");
+        barra.max = 100;
+        barra.value = 0;
+        barra.setAttribute("aria-label", "Confianza de " + clase);
+        titulo.append(nombre, valor);
+        fila.append(titulo, barra);
+        metricas.append(fila);
+        filas.set(clase, { valor, barra });
+      }
+    }
+
+    function mostrarPredicciones(predicciones) {
+      let mejor = predicciones[0];
+      for (const prediccion of predicciones) {
+        const porcentaje = prediccion.probability * 100;
+        const fila = filas.get(prediccion.className);
+        if (fila) {
+          fila.barra.value = porcentaje;
+          fila.valor.textContent = porcentaje.toFixed(1) + " %";
+        }
+        if (prediccion.probability > mejor.probability) mejor = prediccion;
+      }
+      gesto.textContent = mejor.className;
+      icono.textContent = iconos[mejor.className.toLowerCase()] || "●";
+      confianza.textContent = "Confianza: " + (mejor.probability * 100).toFixed(1) + " %";
+    }
+
+    function apagar() {
+      sesion += 1;
+      cancelAnimationFrame(cuadro);
+      if (webcam) webcam.stop();
+      webcam = undefined;
+      camara.replaceChildren(espera);
+      gesto.textContent = "En espera";
+      icono.textContent = "—";
+      confianza.textContent = "Confianza: —";
+      for (const { valor, barra } of filas.values()) {
+        valor.textContent = "—";
+        barra.value = 0;
+      }
+      iniciar.disabled = false;
+      detener.disabled = true;
+      estadoCamara("Apagada", "idle");
+    }
+
+    function mostrarError(error) {
+      apagar();
+      estadoCamara("Error al iniciar", "error");
+      const mensaje = error.message || String(error);
+      if (error.name === "NotAllowedError") {
+        aviso.textContent = "Permite el acceso a la cámara desde el icono junto a la dirección del navegador e inténtalo de nuevo.";
+      } else if (mensaje.includes("404")) {
+        aviso.textContent = "Falta un archivo del modelo. Revisa que model.json, metadata.json y weights.bin estén extraídos directamente en my_model, junto a index.html. Detalle: " + mensaje;
+      } else {
+        aviso.textContent = mensaje;
+      }
+      aviso.hidden = false;
+      console.error(error);
+    }
+
+    prepararFilas(["Piedra", "Papel", "Tijera"]);
+    detener.addEventListener("click", apagar);
+
+    iniciar.addEventListener("click", async () => {
+      iniciar.disabled = true;
+      aviso.hidden = true;
+      estadoCamara("Cargando modelo…", "loading");
+      const sesionActual = ++sesion;
+
+      try {
+        if (location.protocol === "file:") {
+          throw new Error("Abre index.html con Live Server desde VS Code.");
+        }
+        if (!window.tmImage) {
+          throw new Error("No cargaron las bibliotecas de TensorFlow.js. Revisa tu conexión a internet y recarga.");
+        }
+
+        if (!modelo) {
+          modelo = await tmImage.load(carpeta + "model.json", carpeta + "metadata.json");
+          prepararFilas(modelo.getClassLabels());
+        }
+
+        estadoCamara("Esperando permiso…", "loading");
+        const nuevaCamara = new tmImage.Webcam(320, 320, true);
+        await nuevaCamara.setup();
+        webcam = nuevaCamara;
+        await webcam.play();
+        camara.replaceChildren(webcam.canvas);
+        detener.disabled = false;
+        estadoCamara("En vivo", "active");
+
+        async function actualizar() {
+          try {
+            nuevaCamara.update();
+            const predicciones = await modelo.predict(nuevaCamara.canvas);
+            if (sesionActual !== sesion) return;
+            mostrarPredicciones(predicciones);
+            cuadro = requestAnimationFrame(actualizar);
+          } catch (error) {
+            if (sesionActual === sesion) mostrarError(error);
+          }
+        }
+
+        cuadro = requestAnimationFrame(actualizar);
+      } catch (error) {
+        mostrarError(error);
+      }
+    });
+  </script>
+</body>
+</html>
