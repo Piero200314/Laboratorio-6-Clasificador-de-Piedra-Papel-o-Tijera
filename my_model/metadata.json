@@ -1,1 +1,1 @@
-{"tfjsVersion":"1.7.4","tmVersion":"2.4.19","packageVersion":"0.8.4-alpha2","packageName":"@teachablemachine/image","timeStamp":"2026-11-28T20:05:57.711Z","userMetadata":{},"modelName":"tm-my-image-model","labels":["Piedra","Papel","Tijera"],"imageSize":224}
+{"tfjsVersion":"1.7.4","tmVersion":"2.4.19","packageVersion":"0.8.4-alpha2","packageName":"@teachablemachine/image","timeStamp":"2026-11-28T20:31:04.396Z","userMetadata":{},"modelName":"tm-my-image-model","labels":["Piedra","Papel","Tijera"],"imageSize":224}
